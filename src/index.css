@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --pm-bg-primary: #F6F7F9;
+  --pm-bg-secondary: #FFFFFF;
+  --pm-bg-card: #FFFFFF;
+  --pm-bg-elevated: #F1F3F5;
+  --pm-border: #E5E7EB;
+  --pm-text-primary: #111827;
+  --pm-text-secondary: #4B5563;
+}
+
+html.dark {
+  --pm-bg-primary: #0B0B0B;
+  --pm-bg-secondary: #141414;
+  --pm-bg-card: #1C1C1C;
+  --pm-bg-elevated: #242424;
+  --pm-border: #2A2A2A;
+  --pm-text-primary: #FFFFFF;
+  --pm-text-secondary: #B5B5B5;
+}
+
+body {
+  background-color: var(--pm-bg-primary);
+  color: var(--pm-text-primary);
+  font-family: 'Plus Jakarta Sans', 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.pm-surface {
+  background-color: var(--pm-bg-secondary);
+  border-color: var(--pm-border);
+}
+
+.pm-card {
+  background-color: var(--pm-bg-card);
+  border: 1px solid var(--pm-border);
+  border-radius: 1rem;
+}
+
+.pm-input {
+  background-color: var(--pm-bg-elevated);
+  border: 1px solid var(--pm-border);
+  color: var(--pm-text-primary);
+}
+
+.pm-input:focus {
+  outline: none;
+  border-color: #FF6B00;
+  box-shadow: 0 0 0 3px rgba(255, 107, 0, 0.18);
+}
+
+.pm-text-muted {
+  color: var(--pm-text-secondary);
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 107, 0, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 107, 0, 0.6);
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.28s ease-out forwards;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #pm-printable-label,
+  #pm-printable-label * {
+    visibility: visible;
+  }
+  #pm-printable-label {
+    position: fixed;
+    left: 24px;
+    top: 24px;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    border: 2px solid #000000 !important;
+  }
+}
