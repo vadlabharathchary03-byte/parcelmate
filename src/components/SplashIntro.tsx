@@ -13,8 +13,8 @@ export function SplashIntro() {
 
   useEffect(() => {
     if (phase !== 'enter') return;
-    const exitTimer = window.setTimeout(() => setPhase('exit'), 1350);
-    const doneTimer = window.setTimeout(() => setPhase('done'), 1800);
+    const exitTimer = window.setTimeout(() => setPhase('exit'), 2600);
+    const doneTimer = window.setTimeout(() => setPhase('done'), 3200);
     return () => {
       window.clearTimeout(exitTimer);
       window.clearTimeout(doneTimer);
@@ -28,7 +28,7 @@ export function SplashIntro() {
       role="status"
       aria-label="ParcelMate loading"
       onClick={() => setPhase('exit')}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#0B0B0B] text-white select-none transition-all duration-500 ${
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#0B0B0B] text-white select-none transition-all duration-[600ms] ${
         phase === 'exit' ? 'opacity-0 scale-[1.03] pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >

@@ -148,19 +148,19 @@ body {
 }
 
 .pm-splash-logo {
-  animation: pmLogoPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: pmLogoPop 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .pm-splash-ring {
-  animation: pmRingPulse 1.2s ease-out forwards;
+  animation: pmRingPulse 2.2s ease-out forwards;
 }
 .pm-splash-title {
-  animation: pmTitleReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+  animation: pmTitleReveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
 }
 .pm-splash-sub {
-  animation: pmSubReveal 0.75s ease-out 0.2s both;
+  animation: pmSubReveal 0.9s ease-out 0.35s both;
 }
 .pm-splash-bar {
-  animation: pmBarSweep 1.15s cubic-bezier(0.65, 0, 0.35, 1) 0.15s both;
+  animation: pmBarSweep 2.25s cubic-bezier(0.65, 0, 0.35, 1) 0.25s both;
 }
 
 .animate-fade-up {
