@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { I18nProvider } from './i18n/I18nContext';
 import { AuthProvider, roleDashboardPath, useAuth } from './context/AuthContext';
+import { SplashIntro } from './components/SplashIntro';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -49,6 +50,7 @@ export function App() {
     <ThemeProvider>
       <I18nProvider>
         <AuthProvider>
+          <SplashIntro />
           <BrowserRouter>
             <Routes>
               <Route path="/" element={<LandingPage />} />

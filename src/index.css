@@ -83,6 +83,86 @@ body {
   }
 }
 
+@keyframes pmLogoPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72) translateY(14px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.06) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes pmRingPulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0.3;
+    transform: scale(1.16);
+  }
+}
+
+@keyframes pmTitleReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+    letter-spacing: 0.08em;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    letter-spacing: -0.02em;
+  }
+}
+
+@keyframes pmSubReveal {
+  0%,
+  25% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pmBarSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.pm-splash-logo {
+  animation: pmLogoPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.pm-splash-ring {
+  animation: pmRingPulse 1.2s ease-out forwards;
+}
+.pm-splash-title {
+  animation: pmTitleReveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+.pm-splash-sub {
+  animation: pmSubReveal 0.75s ease-out 0.2s both;
+}
+.pm-splash-bar {
+  animation: pmBarSweep 1.15s cubic-bezier(0.65, 0, 0.35, 1) 0.15s both;
+}
+
 .animate-fade-up {
   animation: fadeSlideUp 0.28s ease-out forwards;
 }
