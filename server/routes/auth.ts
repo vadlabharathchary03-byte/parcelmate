@@ -84,6 +84,286 @@ function maskEmail(email: string): string {
   return `${name.slice(0, Math.min(3, name.length))}***@${domain}`;
 }
 
+function validateUserAccessForLogin(params: {
+  userRow: Record<string, unknown>;
+  selectedRole?: UserRole;
+  societyId?: string;
+  clientIp: string;
+}): { ok: true; actualRole: UserRole } | { ok: false; status: number; error: string } {
+  const actualRole = String(params.userRow.role_code) as UserRole;
+  if (params.selectedRole && actualRole !== params.selectedRole) {
+    recordAuditLog({
+      societyId: params.userRow.society_id ? String(params.userRow.society_id) : null,
+      actorId: String(params.userRow.id),
+      actorRole: actualRole,
+      action: 'LOGIN_ROLE_MISMATCH',
+      resourceType: 'auth',
+      details: { selectedRole: params.selectedRole, actualRole },
+      ipAddress: params.clientIp,
+    });
+    return {
+      ok: false,
+      status: 403,
+      error: `Role mismatch: this account is assigned to "${actualRole.replace('_', ' ')}", not "${params.selectedRole.replace('_', ' ')}". Please select the matching role card.`,
+    };
+  }
+
+  if (params.userRow.status !== 'active') {
+    return {
+      ok: false,
+      status: 403,
+      error:
+        params.userRow.status === 'pending_approval'
+          ? 'Your account is pending administrator approval.'
+          : 'Your account has been suspended. Contact support.',
+    };
+  }
+
+  if (actualRole !== 'super_admin') {
+    if (!params.userRow.society_id) {
+      return { ok: false, status: 403, error: 'Account has no active society assignment.' };
+    }
+    if (params.societyId && String(params.userRow.society_id) !== params.societyId) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Selected society does not match your registered society.',
+      };
+    }
+    const society = db
+      .prepare('SELECT status FROM societies WHERE id = ?')
+      .get(String(params.userRow.society_id)) as { status: string } | undefined;
+    if (!society || society.status !== 'active') {
+      return {
+        ok: false,
+        status: 403,
+        error:
+          society?.status === 'pending_approval'
+            ? 'Society onboarding is pending Super Admin approval.'
+            : 'This society subscription is currently suspended.',
+      };
+    }
+  }
+
+  return { ok: true, actualRole };
+}
+
+function issueAuthenticatedSession(params: {
+  res: import('express').Response;
+  userRow: Record<string, unknown>;
+  actualRole: UserRole;
+  rememberMe?: boolean;
+  clientIp: string;
+  auditAction: string;
+}) {
+  const sessionId = crypto.randomUUID();
+  const ttlMs = params.rememberMe ? 14 * 24 * 60 * 60 * 1000 : 12 * 60 * 60 * 1000;
+  const expiresAt = new Date(Date.now() + ttlMs).toISOString();
+
+  db.prepare('INSERT INTO user_sessions (id, user_id, expires_at) VALUES (?, ?, ?)').run(
+    sessionId,
+    String(params.userRow.id),
+    expiresAt
+  );
+
+  const token = signToken({
+    sid: sessionId,
+    sub: String(params.userRow.id),
+    role: params.actualRole,
+    societyId: params.userRow.society_id ? String(params.userRow.society_id) : null,
+    exp: Date.now() + ttlMs,
+  });
+
+  const user = hydrateAuthUser(String(params.userRow.id));
+
+  params.res.cookie('pm_token', token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    maxAge: ttlMs,
+    path: '/',
+  });
+
+  recordAuditLog({
+    societyId: user?.societyId ?? null,
+    actorId: user?.id ?? null,
+    actorRole: params.actualRole,
+    action: params.auditAction,
+    resourceType: 'auth',
+    ipAddress: params.clientIp,
+  });
+
+  return { token, user };
+}
+
+// Standalone Passwordless Email OTP Flow (Step 1: Request 6-digit OTP to email)
+authRouter.post('/auth/email-otp/request', async (req, res) => {
+  const clientIp = req.ip || 'local';
+  const { email, selectedRole, societyId } = req.body as {
+    email?: string;
+    selectedRole?: UserRole;
+    societyId?: string;
+  };
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    res.status(400).json({ error: 'Please enter a valid email address.' });
+    return;
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!checkRateLimit(`email-otp-req:${clientIp}:${normalizedEmail}`, 8, 5 * 60_000)) {
+    res.status(429).json({ error: 'Too many OTP requests. Please wait a few minutes.' });
+    return;
+  }
+
+  const userRow = db
+    .prepare('SELECT * FROM users WHERE lower(email) = lower(?)')
+    .get(normalizedEmail) as Record<string, unknown> | undefined;
+
+  if (!userRow) {
+    res.status(404).json({ error: 'No ParcelMate account found with this email address.' });
+    return;
+  }
+
+  const accessCheck = validateUserAccessForLogin({ userRow, selectedRole, societyId, clientIp });
+  if (!accessCheck.ok) {
+    res.status(accessCheck.status).json({ error: accessCheck.error });
+    return;
+  }
+
+  const code = generateOtpCode();
+  const salt = crypto.randomBytes(12).toString('hex');
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+
+  db.prepare(
+    "UPDATE otp_verifications SET used_at = datetime('now') WHERE user_id = ? AND purpose = 'email_otp_login' AND used_at IS NULL"
+  ).run(String(userRow.id));
+
+  db.prepare(
+    `INSERT INTO otp_verifications (id, user_id, purpose, otp_hash, otp_salt, otp_plain_resident_only, expires_at, attempts, max_attempts)
+     VALUES (?, ?, 'email_otp_login', ?, ?, ?, ?, 0, 5)`
+  ).run(crypto.randomUUID(), String(userRow.id), hashOtp(code, salt), salt, code, expiresAt);
+
+  const mailRes = await dispatchNotification({
+    userId: String(userRow.id),
+    societyId: userRow.society_id ? String(userRow.society_id) : null,
+    category: 'system',
+    templateKey: 'login_2fa',
+    variables: { userName: String(userRow.full_name), otp: code },
+    forceEmail: true,
+  });
+
+  const masked = maskEmail(String(userRow.email));
+  const msg =
+    mailRes.emailStatus === 'delivered'
+      ? `A 6-digit OTP has been sent via Nodemailer to ${masked}. Valid for 10 minutes.`
+      : mailRes.emailStatus === 'not_configured'
+      ? `SMTP is not configured in .env or Super Admin Settings yet (target: ${masked}). Add SMTP_HOST, SMTP_USER, SMTP_PASS to .env to send real emails.`
+      : `Failed to send email OTP to ${masked} (${mailRes.emailStatus}). Check your SMTP credentials.`;
+
+  recordAuditLog({
+    societyId: userRow.society_id ? String(userRow.society_id) : null,
+    actorId: String(userRow.id),
+    actorRole: accessCheck.actualRole,
+    action: 'EMAIL_OTP_REQUESTED',
+    resourceType: 'auth',
+    details: { emailStatus: mailRes.emailStatus },
+    ipAddress: clientIp,
+  });
+
+  res.status(200).json({
+    ok: true,
+    emailStatus: mailRes.emailStatus,
+    recipientEmail: masked,
+    expiresInSeconds: 600,
+    cooldownSeconds: 30,
+    message: msg,
+    demoOtpHint: Boolean(userRow.is_demo) ? code : undefined,
+  });
+});
+
+// Standalone Passwordless Email OTP Flow (Step 2: Verify 6-digit OTP & Sign In)
+authRouter.post('/auth/email-otp/verify', (req, res) => {
+  const clientIp = req.ip || 'local';
+  const { email, otpCode, selectedRole, societyId, rememberMe } = req.body as {
+    email?: string;
+    otpCode?: string;
+    selectedRole?: UserRole;
+    societyId?: string;
+    rememberMe?: boolean;
+  };
+
+  if (!email || !otpCode || !/^\d{6}$/.test(otpCode.trim())) {
+    res.status(400).json({ error: 'Valid email and 6-digit OTP code are required.' });
+    return;
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!checkRateLimit(`email-otp-verify:${clientIp}:${normalizedEmail}`, 20, 5 * 60_000)) {
+    res.status(429).json({ error: 'Too many OTP verification attempts. Please wait.' });
+    return;
+  }
+
+  const userRow = db
+    .prepare('SELECT * FROM users WHERE lower(email) = lower(?)')
+    .get(normalizedEmail) as Record<string, unknown> | undefined;
+
+  if (!userRow) {
+    res.status(401).json({ error: 'Invalid email or OTP.' });
+    return;
+  }
+
+  const accessCheck = validateUserAccessForLogin({ userRow, selectedRole, societyId, clientIp });
+  if (!accessCheck.ok) {
+    res.status(accessCheck.status).json({ error: accessCheck.error });
+    return;
+  }
+
+  const otpRow = db
+    .prepare(
+      "SELECT * FROM otp_verifications WHERE user_id = ? AND purpose = 'email_otp_login' AND used_at IS NULL ORDER BY created_at DESC LIMIT 1"
+    )
+    .get(String(userRow.id)) as Record<string, unknown> | undefined;
+
+  if (!otpRow) {
+    res.status(401).json({ error: 'No active OTP found. Please request a new code.' });
+    return;
+  }
+  if (new Date(String(otpRow.expires_at)).getTime() <= Date.now()) {
+    res.status(401).json({ error: 'Your 6-digit OTP has expired. Please request a new one.' });
+    return;
+  }
+  const attempts = Number(otpRow.attempts || 0);
+  const maxAttempts = Number(otpRow.max_attempts || 5);
+  if (attempts >= maxAttempts) {
+    res.status(429).json({ error: 'Maximum OTP attempts reached. Please request a new OTP.' });
+    return;
+  }
+
+  const candidate = hashOtp(otpCode.trim(), String(otpRow.otp_salt));
+  if (candidate !== String(otpRow.otp_hash)) {
+    db.prepare('UPDATE otp_verifications SET attempts = attempts + 1 WHERE id = ?').run(String(otpRow.id));
+    res.status(401).json({
+      error: `Incorrect OTP code. ${maxAttempts - attempts - 1} attempt(s) remaining.`,
+    });
+    return;
+  }
+
+  db.prepare(
+    "UPDATE otp_verifications SET used_at = datetime('now'), otp_plain_resident_only = NULL WHERE id = ?"
+  ).run(String(otpRow.id));
+
+  const session = issueAuthenticatedSession({
+    res,
+    userRow,
+    actualRole: accessCheck.actualRole,
+    rememberMe,
+    clientIp,
+    auditAction: 'LOGIN_EMAIL_OTP_SUCCESS',
+  });
+
+  res.json(session);
+});
+
 authRouter.post('/auth/login', async (req, res) => {
   const clientIp = req.ip || 'local';
   if (!checkRateLimit(`login:${clientIp}`, 30, 60_000)) {
@@ -122,57 +402,13 @@ authRouter.post('/auth/login', async (req, res) => {
     return;
   }
 
-  // CRITICAL: Backend strictly verifies assigned role — UI card selection NEVER elevates/switches role
-  const actualRole = String(userRow.role_code) as UserRole;
-  if (selectedRole && actualRole !== selectedRole) {
-    recordAuditLog({
-      societyId: userRow.society_id ? String(userRow.society_id) : null,
-      actorId: String(userRow.id),
-      actorRole: actualRole,
-      action: 'LOGIN_ROLE_MISMATCH',
-      resourceType: 'auth',
-      details: { selectedRole, actualRole },
-      ipAddress: clientIp,
-    });
-    res.status(403).json({
-      error: `Role mismatch: this account is assigned to "${actualRole.replace('_', ' ')}", not "${selectedRole.replace('_', ' ')}". Please select the matching role card.`,
-    });
+  // CRITICAL: Backend strictly verifies assigned role & society scope
+  const accessCheck = validateUserAccessForLogin({ userRow, selectedRole, societyId, clientIp });
+  if (!accessCheck.ok) {
+    res.status(accessCheck.status).json({ error: accessCheck.error });
     return;
   }
-
-  if (userRow.status !== 'active') {
-    res.status(403).json({
-      error:
-        userRow.status === 'pending_approval'
-          ? 'Your account is pending administrator approval.'
-          : 'Your account has been suspended. Contact support.',
-    });
-    return;
-  }
-
-  // Verify society scope for society-scoped roles
-  if (actualRole !== 'super_admin') {
-    if (!userRow.society_id) {
-      res.status(403).json({ error: 'Account has no active society assignment.' });
-      return;
-    }
-    if (societyId && String(userRow.society_id) !== societyId) {
-      res.status(403).json({ error: 'Selected society does not match your registered society.' });
-      return;
-    }
-    const society = db
-      .prepare('SELECT status, name FROM societies WHERE id = ?')
-      .get(String(userRow.society_id)) as { status: string; name: string } | undefined;
-    if (!society || society.status !== 'active') {
-      res.status(403).json({
-        error:
-          society?.status === 'pending_approval'
-            ? 'Society onboarding is pending Super Admin approval.'
-            : 'This society subscription is currently suspended.',
-      });
-      return;
-    }
-  }
+  const actualRole = accessCheck.actualRole;
 
   // Optional 2-factor OTP check
   if (requireOtp) {
@@ -236,43 +472,16 @@ authRouter.post('/auth/login', async (req, res) => {
     );
   }
 
-  const sessionId = crypto.randomUUID();
-  const ttlMs = rememberMe ? 14 * 24 * 60 * 60 * 1000 : 12 * 60 * 60 * 1000;
-  const expiresAt = new Date(Date.now() + ttlMs).toISOString();
-
-  db.prepare('INSERT INTO user_sessions (id, user_id, expires_at) VALUES (?, ?, ?)').run(
-    sessionId,
-    String(userRow.id),
-    expiresAt
-  );
-
-  const token = signToken({
-    sid: sessionId,
-    sub: String(userRow.id),
-    role: actualRole,
-    societyId: userRow.society_id ? String(userRow.society_id) : null,
-    exp: Date.now() + ttlMs,
+  const session = issueAuthenticatedSession({
+    res,
+    userRow,
+    actualRole,
+    rememberMe,
+    clientIp,
+    auditAction: 'LOGIN_SUCCESS',
   });
 
-  const user = hydrateAuthUser(String(userRow.id));
-
-  res.cookie('pm_token', token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    maxAge: ttlMs,
-    path: '/',
-  });
-
-  recordAuditLog({
-    societyId: user?.societyId ?? null,
-    actorId: user?.id ?? null,
-    actorRole: actualRole,
-    action: 'LOGIN_SUCCESS',
-    resourceType: 'auth',
-    ipAddress: clientIp,
-  });
-
-  res.json({ token, user });
+  res.json(session);
 });
 
 authRouter.post('/auth/logout', requireAuth, (req: AuthedRequest, res) => {

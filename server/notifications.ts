@@ -287,11 +287,33 @@ export async function dispatchNotification(params: {
           secure: cfg.smtpPort === 465,
           auth: { user: cfg.smtpUser, pass: cfg.smtpPass },
         });
+
+        const otpCode = params.variables.otp;
+        const htmlBody =
+          params.templateKey === 'login_2fa' && otpCode
+            ? `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;background:#0B0B0B;color:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #262626;">
+                <div style="background:linear-gradient(135deg,#FF6B00,#FF9F43);padding:20px 28px;">
+                  <h1 style="margin:0;font-size:22px;color:#FFFFFF;">ParcelMate</h1>
+                  <p style="margin:4px 0 0;font-size:12px;color:#FFF7ED;">Your Parcels, Our Responsibility.</p>
+                </div>
+                <div style="padding:28px;">
+                  <h2 style="margin:0 0 12px;font-size:18px;color:#FFFFFF;">${title}</h2>
+                  <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#B5B5B5;">${message}</p>
+                  <div style="background:#1C1C1C;border:1px solid #FF6B00;border-radius:12px;padding:18px;text-align:center;margin-bottom:20px;">
+                    <span style="display:block;font-size:11px;text-transform:uppercase;letter-spacing:2px;color:#FF9F43;margin-bottom:6px;">One-Time Verification Code</span>
+                    <span style="font-family:monospace;font-size:32px;font-weight:800;letter-spacing:8px;color:#FFFFFF;">${otpCode}</span>
+                  </div>
+                  <p style="margin:0;font-size:12px;color:#9CA3AF;">This code is valid for 10 minutes and can only be used once. If you did not request this login, please ignore this email.</p>
+                </div>
+              </div>`
+            : undefined;
+
         const info = await transporter.sendMail({
           from: cfg.smtpFrom || cfg.smtpUser,
           to: user.email,
           subject: `[ParcelMate] ${title}`,
           text: message,
+          ...(htmlBody ? { html: htmlBody } : {}),
         });
         emailStatus = 'delivered';
         db.prepare(

@@ -408,4 +408,65 @@ describe('ParcelMate Backend Security & Functional Workflows', () => {
     expect(paySal.status).toBe(200);
     expect(paySal.json.netPaid).toBe(22000);
   });
+
+  it('completes standalone passwordless Email OTP login flow with role verification and single-use OTPs', async () => {
+    // Role mismatch rejected at OTP request time
+    const roleMismatch = await req('/api/auth/email-otp/request', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'aarav.sharma@demo.parcelmate.in',
+        selectedRole: 'security',
+      }),
+    });
+    expect(roleMismatch.status).toBe(403);
+
+    // Valid Email OTP request
+    const reqOtp = await req('/api/auth/email-otp/request', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'aarav.sharma@demo.parcelmate.in',
+        selectedRole: 'resident',
+      }),
+    });
+    expect(reqOtp.status).toBe(200);
+    expect(reqOtp.json.ok).toBe(true);
+    const code = String(reqOtp.json.demoOtpHint);
+    expect(code).toMatch(/^\d{6}$/);
+
+    // Wrong 6-digit OTP fails
+    const badVerify = await req('/api/auth/email-otp/verify', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'aarav.sharma@demo.parcelmate.in',
+        otpCode: '000000',
+        selectedRole: 'resident',
+      }),
+    });
+    expect(badVerify.status).toBe(401);
+
+    // Correct 6-digit OTP issues authenticated session
+    const goodVerify = await req('/api/auth/email-otp/verify', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'aarav.sharma@demo.parcelmate.in',
+        otpCode: code,
+        selectedRole: 'resident',
+        rememberMe: true,
+      }),
+    });
+    expect(goodVerify.status).toBe(200);
+    expect(typeof goodVerify.json.token).toBe('string');
+    expect((goodVerify.json.user as { email: string }).email).toBe('aarav.sharma@demo.parcelmate.in');
+
+    // Reusing the same OTP must be rejected
+    const reuse = await req('/api/auth/email-otp/verify', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: 'aarav.sharma@demo.parcelmate.in',
+        otpCode: code,
+        selectedRole: 'resident',
+      }),
+    });
+    expect(reuse.status).toBe(401);
+  });
 });

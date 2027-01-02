@@ -16,6 +16,7 @@
   "dependencies": {
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
+    "dotenv": "^18.0.10",
     "express": "^4.21.2",
     "jsqr": "^1.4.0",
     "lucide-react": "^0.474.0",
