@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  ArrowLeft,
   Building2,
   Crown,
   Eye,
@@ -11,7 +12,6 @@ import {
   Shield,
   Sparkles,
   Truck,
-  ArrowLeft,
 } from 'lucide-react';
 import { BrandLogo, LanguageSwitch, ThemeToggle } from '../components/BrandHeaderControls';
 import { roleDashboardPath, useAuth } from '../context/AuthContext';
@@ -21,58 +21,100 @@ import type { AuthUser, UserRole } from '../../shared/types';
 
 interface RoleCardConfig {
   role: UserRole;
+  badge: string;
+  badgeHi: string;
   title: string;
+  titleHi: string;
   desc: string;
+  descHi: string;
   image: string;
   accentBorder: string;
-  accentBg: string;
+  accentRing: string;
+  iconBg: string;
+  btnClass: string;
+  dotColor: string;
   icon: React.ComponentType<{ className?: string }>;
 }
 
 const ROLE_CARDS: RoleCardConfig[] = [
   {
     role: 'resident',
+    badge: 'RESIDENT',
+    badgeHi: 'निवासी',
     title: 'Resident Login',
+    titleHi: 'निवासी लॉगिन',
     desc: 'Track and collect parcels.',
+    descHi: 'पार्सल ट्रैक करें और प्राप्त करें।',
     image: '/assets/role-resident.jpg',
     accentBorder: 'border-[#FF6B00]',
-    accentBg: 'bg-[#FF6B00]/15 text-[#FF9F43]',
+    accentRing: 'ring-2 ring-[#FF6B00]/35',
+    iconBg: 'bg-[#FF6B00]/15 text-[#FF6B00] dark:text-[#FF9F43]',
+    btnClass: 'bg-[#FF6B00] hover:bg-[#e86000] text-white shadow-orange-sm',
+    dotColor: 'bg-[#FF6B00]',
     icon: Home,
   },
   {
     role: 'security',
+    badge: 'SECURITY',
+    badgeHi: 'सुरक्षा',
     title: 'Security Login',
+    titleHi: 'सुरक्षा लॉगिन',
     desc: 'Register and manage incoming parcels.',
+    descHi: 'आने वाले पार्सल दर्ज और प्रबंधित करें।',
     image: '/assets/role-security.jpg',
     accentBorder: 'border-amber-500',
-    accentBg: 'bg-amber-500/15 text-amber-400',
+    accentRing: 'ring-2 ring-amber-500/35',
+    iconBg: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+    btnClass: 'bg-amber-500 hover:bg-amber-400 text-black',
+    dotColor: 'bg-amber-400',
     icon: Shield,
   },
   {
     role: 'delivery',
+    badge: 'DELIVERY',
+    badgeHi: 'डिलीवरी',
     title: 'Delivery Partner Login',
+    titleHi: 'डिलीवरी पार्टनर लॉगिन',
     desc: 'Manage assigned deliveries.',
+    descHi: 'सौंपी गई डिलीवरी पूरी करें।',
     image: '/assets/role-delivery.jpg',
     accentBorder: 'border-teal-500',
-    accentBg: 'bg-teal-500/15 text-teal-400',
+    accentRing: 'ring-2 ring-teal-500/35',
+    iconBg: 'bg-teal-500/15 text-teal-600 dark:text-teal-400',
+    btnClass: 'bg-teal-500 hover:bg-teal-400 text-black',
+    dotColor: 'bg-teal-400',
     icon: Truck,
   },
   {
     role: 'society_admin',
+    badge: 'SOCIETY ADMIN',
+    badgeHi: 'सोसाइटी एडमिन',
     title: 'Society Admin Login',
+    titleHi: 'सोसाइटी एडमिन लॉगिन',
     desc: 'Manage society operations.',
+    descHi: 'सोसाइटी संचालन और स्टाफ प्रबंधित करें।',
     image: '/assets/role-admin.jpg',
     accentBorder: 'border-blue-500',
-    accentBg: 'bg-blue-500/15 text-blue-400',
+    accentRing: 'ring-2 ring-blue-500/35',
+    iconBg: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
+    btnClass: 'bg-blue-600 hover:bg-blue-500 text-white',
+    dotColor: 'bg-blue-400',
     icon: Building2,
   },
   {
     role: 'super_admin',
+    badge: 'PLATFORM',
+    badgeHi: 'प्लेटफॉर्म',
     title: 'Super Admin Login',
+    titleHi: 'सुपर एडमिन लॉगिन',
     desc: 'Platform management, society onboarding and subscription monitoring.',
+    descHi: 'प्लेटफॉर्म प्रबंधन, सोसाइटी ऑनबोर्डिंग और सब्सक्रिप्शन निगरानी।',
     image: '/assets/role-superadmin.jpg',
     accentBorder: 'border-purple-500',
-    accentBg: 'bg-purple-500/15 text-purple-400',
+    accentRing: 'ring-2 ring-purple-500/35',
+    iconBg: 'bg-purple-500/15 text-purple-600 dark:text-purple-400',
+    btnClass: 'bg-purple-600 hover:bg-purple-500 text-white',
+    dotColor: 'bg-purple-400',
     icon: Crown,
   },
 ];
@@ -109,14 +151,11 @@ export function LoginPage() {
     demoHint?: string;
     message?: string;
     emailStatus?: string;
-  }>({
-    active: false,
-  });
+  }>({ active: false });
   const [otpCode, setOtpCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Forgot password modal state
   const [forgotOpen, setForgotOpen] = useState(false);
   const [forgotId, setForgotId] = useState('');
   const [forgotOtp, setForgotOtp] = useState('');
@@ -125,7 +164,7 @@ export function LoginPage() {
   const [forgotMsg, setForgotMsg] = useState<string | null>(null);
 
   const { user, setSession } = useAuth();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -215,11 +254,7 @@ export function LoginPage() {
         body: JSON.stringify({ identifier: forgotId }),
       });
       setForgotStep('reset');
-      setForgotMsg(
-        res.demoOtpHint
-          ? `${res.message} (Demo OTP: ${res.demoOtpHint})`
-          : res.message
-      );
+      setForgotMsg(res.demoOtpHint ? `${res.message} (Demo OTP: ${res.demoOtpHint})` : res.message);
     } catch (err) {
       setForgotMsg(err instanceof Error ? err.message : 'Failed to request OTP');
     }
@@ -247,9 +282,13 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[var(--pm-bg-primary)] text-[var(--pm-text-primary)] flex flex-col">
-      <header className="pm-surface border-b px-4 sm:px-6 py-3.5 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link to="/" className="p-2 rounded-xl border border-[var(--pm-border)] hover:border-[#FF6B00]">
+      <header className="pm-surface border-b px-4 sm:px-6 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-3.5">
+          <Link
+            to="/"
+            aria-label="Back to home"
+            className="p-2 rounded-xl border border-[var(--pm-border)] hover:border-[#FF6B00] transition-colors"
+          >
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <BrandLogo />
@@ -260,20 +299,26 @@ export function LoginPage() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left: 5 Role Selection Cards */}
-        <div className="lg:col-span-7 space-y-4">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 lg:py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left: 5 Compact Photorealistic Role Selection Cards */}
+        <div className="lg:col-span-7 space-y-3.5">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold">Choose Your ParcelMate Portal</h1>
-            <p className="text-sm pm-text-muted mt-1">
-              Select your workspace role below. Access is strictly verified by the server against your assigned credentials.
+            <h1 className="text-2xl font-extrabold tracking-tight">
+              {lang === 'hi' ? 'अपना ParcelMate पोर्टल चुनें' : 'Choose Your ParcelMate Portal'}
+            </h1>
+            <p className="text-xs sm:text-sm pm-text-muted mt-0.5">
+              {lang === 'hi'
+                ? 'नीचे अपनी भूमिका चुनें। लॉगिन के समय सर्वर आपकी वास्तविक भूमिका सत्यापित करता है।'
+                : 'Select your workspace role below. Access is strictly verified by the server against your assigned credentials.'}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {ROLE_CARDS.map((card) => {
               const Icon = card.icon;
               const isSelected = selectedRole === card.role;
+              const isSuper = card.role === 'super_admin';
+
               return (
                 <button
                   key={card.role}
@@ -284,37 +329,53 @@ export function LoginPage() {
                     setOtpChallenge({ active: false });
                   }}
                   className={`pm-card overflow-hidden text-left transition-all group ${
-                    card.role === 'super_admin' ? 'sm:col-span-2' : ''
+                    isSuper ? 'sm:col-span-2 grid grid-cols-1 sm:grid-cols-12' : ''
                   } ${
                     isSelected
-                      ? `${card.accentBorder} ring-2 ring-[#FF6B00]/30 shadow-card`
-                      : 'hover:border-white/25 opacity-85 hover:opacity-100'
+                      ? `${card.accentBorder} ${card.accentRing} shadow-card`
+                      : 'hover:border-[#FF6B00]/40 opacity-90 hover:opacity-100'
                   }`}
                 >
-                  <div className={`${card.role === 'super_admin' ? 'h-36' : 'aspect-video'} overflow-hidden relative bg-black`}>
+                  <div
+                    className={`${
+                      isSuper ? 'sm:col-span-5 h-28 sm:h-full min-h-[108px]' : 'h-32 sm:h-36'
+                    } overflow-hidden relative bg-black`}
+                  >
                     <img
                       src={card.image}
-                      alt={card.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      alt={lang === 'hi' ? card.titleHi : card.title}
+                      className="w-full h-full object-cover object-[center_20%] group-hover:scale-105 transition-transform duration-300"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-                    <div className={`absolute top-3 left-3 px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 backdrop-blur-md ${card.accentBg}`}>
-                      <Icon className="w-3.5 h-3.5" />
-                      {card.title}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                    <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/80 backdrop-blur-md border border-white/15 text-white text-[10px] font-extrabold tracking-wider flex items-center gap-1.5 shadow-md">
+                      <span className={`w-2 h-2 rounded-full ${card.dotColor}`} />
+                      <Icon className="w-3 h-3 opacity-90" />
+                      <span>{lang === 'hi' ? card.badgeHi : card.badge}</span>
                     </div>
                   </div>
-                  <div className="p-4 flex items-center justify-between gap-3">
-                    <div>
-                      <p className="font-bold text-sm">{card.title}</p>
-                      <p className="text-xs pm-text-muted mt-0.5">{card.desc}</p>
+
+                  <div
+                    className={`${
+                      isSuper ? 'sm:col-span-7 flex flex-col justify-center' : ''
+                    } px-4 py-3 flex items-center justify-between gap-3`}
+                  >
+                    <div className="flex items-center justify-between gap-3 w-full">
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm truncate">
+                          {lang === 'hi' ? card.titleHi : card.title}
+                        </p>
+                        <p className="text-xs pm-text-muted mt-0.5 line-clamp-2">
+                          {lang === 'hi' ? card.descHi : card.desc}
+                        </p>
+                      </div>
+                      <span
+                        className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                          isSelected ? `${card.accentBorder} ${card.dotColor}` : 'border-[var(--pm-border)]'
+                        }`}
+                      >
+                        {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
+                      </span>
                     </div>
-                    <span
-                      className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                        isSelected ? 'border-[#FF6B00] bg-[#FF6B00]' : 'border-[var(--pm-border)]'
-                      }`}
-                    >
-                      {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
-                    </span>
                   </div>
                 </button>
               );
@@ -322,49 +383,60 @@ export function LoginPage() {
           </div>
         </div>
 
-        {/* Right: Authentication Card */}
-        <div className="lg:col-span-5 pm-card p-6 sm:p-7 space-y-5 lg:sticky lg:top-24 shadow-card">
-          <div className="flex items-center justify-between border-b border-[var(--pm-border)] pb-4">
-            <div className="flex items-center gap-3">
-              <div className={`p-2.5 rounded-xl ${activeCard.accentBg}`}>
-                <activeCard.icon className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="font-extrabold text-lg">{activeCard.title}</h2>
-                <p className="text-xs pm-text-muted">{activeCard.desc}</p>
-              </div>
+        {/* Right: Streamlined High-Contrast Authentication Card */}
+        <div className="lg:col-span-5 pm-card p-5 sm:p-6 space-y-4 lg:sticky lg:top-20 shadow-card">
+          <div className="flex items-center gap-3 border-b border-[var(--pm-border)] pb-3.5">
+            <div className={`p-2.5 rounded-xl shrink-0 ${activeCard.iconBg}`}>
+              <activeCard.icon className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-extrabold text-lg leading-tight">
+                {lang === 'hi' ? activeCard.titleHi : activeCard.title}
+              </h2>
+              <p className="text-xs pm-text-muted truncate">
+                {lang === 'hi' ? activeCard.descHi : activeCard.desc}
+              </p>
             </div>
           </div>
 
-          {/* Demo Credentials Helper (Explicitly Marked Demo Only) */}
+          {/* Demo Quick-Fill Helper */}
           {roleDemos.length > 0 && (
-            <div className="p-3.5 rounded-xl bg-[#FF6B00]/10 border border-[#FF6B00]/30 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#FF9F43] flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" /> {t('demoBadge')} — Quick Fill
+            <div className="p-3 rounded-xl bg-[#FF6B00]/10 border border-[#FF6B00]/30 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#EA580C] dark:text-[#FF9F43] flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" /> {t('demoBadge')}
                 </span>
-                <span className="text-[10px] pm-text-muted">Pass: ParcelMate@2026</span>
+                <span className="text-[10px] font-mono pm-text-muted">Pass: ParcelMate@2026</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {roleDemos.map((demo) => (
-                  <button
-                    key={demo.email}
-                    type="button"
-                    onClick={() => fillDemo(demo)}
-                    className="px-2.5 py-1.5 rounded-lg bg-[var(--pm-bg-card)] border border-[var(--pm-border)] hover:border-[#FF6B00] text-xs font-semibold transition-colors text-left"
-                  >
-                    {demo.full_name}
-                    {demo.society_name ? ` (${demo.society_name.split(' ')[0]})` : ''}
-                  </button>
-                ))}
+                {roleDemos.map((demo) => {
+                  const isActiveDemo = identifier.toLowerCase() === demo.email.toLowerCase();
+                  return (
+                    <button
+                      key={demo.email}
+                      type="button"
+                      onClick={() => fillDemo(demo)}
+                      className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors text-left ${
+                        isActiveDemo
+                          ? 'border-[#FF6B00] bg-[#FF6B00]/15 text-[#EA580C] dark:text-white'
+                          : 'bg-[var(--pm-bg-card)] border-[var(--pm-border)] hover:border-[#FF6B00]'
+                      }`}
+                    >
+                      {demo.full_name}
+                      {demo.society_name ? ` (${demo.society_name.split(' ')[0]})` : ''}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
             {selectedRole !== 'super_admin' && (
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold pm-text-muted">Society</label>
+              <div className="space-y-1">
+                <label className="text-xs font-bold pm-text-muted">
+                  {lang === 'hi' ? 'सोसाइटी चुनें' : 'Society'}
+                </label>
                 <select
                   value={societyId}
                   onChange={(e) => setSocietyId(e.target.value)}
@@ -379,8 +451,10 @@ export function LoginPage() {
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold pm-text-muted">Email or Mobile Number</label>
+            <div className="space-y-1">
+              <label className="text-xs font-bold pm-text-muted">
+                {lang === 'hi' ? 'ईमेल या मोबाइल नंबर' : 'Email or Mobile Number'}
+              </label>
               <input
                 type="text"
                 required
@@ -391,8 +465,10 @@ export function LoginPage() {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold pm-text-muted">Password</label>
+            <div className="space-y-1">
+              <label className="text-xs font-bold pm-text-muted">
+                {lang === 'hi' ? 'पासवर्ड' : 'Password'}
+              </label>
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
@@ -406,7 +482,7 @@ export function LoginPage() {
                   type="button"
                   onClick={() => setShowPassword((s) => !s)}
                   aria-label="Toggle password visibility"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 pm-text-muted hover:text-white"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 pm-text-muted hover:text-[var(--pm-text-primary)]"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -414,12 +490,14 @@ export function LoginPage() {
             </div>
 
             {otpChallenge.active && (
-              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
-                <label className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 space-y-2">
+                <label className="text-xs font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5" /> Enter 6-Digit Email Login OTP
                 </label>
                 {otpChallenge.message && (
-                  <p className="text-[11px] leading-snug text-amber-200">{otpChallenge.message}</p>
+                  <p className="text-[11px] leading-snug text-amber-800 dark:text-amber-200">
+                    {otpChallenge.message}
+                  </p>
                 )}
                 <input
                   type="text"
@@ -430,32 +508,32 @@ export function LoginPage() {
                   className="pm-input w-full px-3.5 py-2 rounded-xl text-sm tracking-widest font-mono"
                 />
                 {otpChallenge.demoHint && (
-                  <p className="text-[11px] font-bold text-emerald-300">
+                  <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                     Demo OTP Preview: {otpChallenge.demoHint}
                   </p>
                 )}
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-0.5">
+              <label className="flex items-center gap-1.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="accent-[#FF6B00] rounded"
                 />
-                <span>Remember me</span>
+                <span>{lang === 'hi' ? 'याद रखें' : 'Remember me'}</span>
               </label>
 
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex items-center gap-1.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={requireOtp}
                   onChange={(e) => setRequireOtp(e.target.checked)}
                   className="accent-[#FF6B00] rounded"
                 />
-                <span>Email OTP Login</span>
+                <span>{lang === 'hi' ? 'ईमेल OTP लॉगिन' : 'Email OTP Login'}</span>
               </label>
 
               <button
@@ -463,12 +541,12 @@ export function LoginPage() {
                 onClick={() => setForgotOpen(true)}
                 className="text-[#FF6B00] hover:underline font-semibold"
               >
-                Forgot password?
+                {lang === 'hi' ? 'पासवर्ड भूल गए?' : 'Forgot password?'}
               </button>
             </div>
 
             {error && (
-              <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-semibold">
+              <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-700 dark:text-red-300 text-xs font-semibold">
                 {error}
               </div>
             )}
@@ -476,27 +554,33 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-xl bg-[#FF6B00] hover:bg-[#e86000] text-white font-bold text-sm shadow-orange-sm transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+              className={`w-full py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 disabled:opacity-60 ${activeCard.btnClass}`}
             >
               <Lock className="w-4 h-4" />
-              {submitting ? 'Verifying...' : `Sign In to ${activeCard.title.replace(' Login', '')}`}
+              {submitting
+                ? lang === 'hi'
+                  ? 'सत्यापन हो रहा है...'
+                  : 'Verifying...'
+                : lang === 'hi'
+                ? `${activeCard.badgeHi} में लॉगिन करें`
+                : `Sign In to ${activeCard.title.replace(' Login', '')}`}
             </button>
           </form>
 
-          <div className="pt-3 border-t border-[var(--pm-border)] text-xs pm-text-muted space-y-2 text-center">
+          <div className="pt-3 border-t border-[var(--pm-border)] text-xs pm-text-muted text-center">
             {selectedRole === 'super_admin' ? (
-              <p className="text-purple-300">
+              <p className="text-purple-700 dark:text-purple-300">
                 Super Admin accounts are provisioned securely by platform engineering. Public registration is disabled.
               </p>
             ) : (
               <p>
-                New resident in a ParcelMate society?{' '}
+                {lang === 'hi' ? 'नए निवासी हैं?' : 'New resident?'}{' '}
                 <Link to="/register" className="text-[#FF6B00] font-bold hover:underline">
-                  Register Flat
+                  {lang === 'hi' ? 'फ्लैट पंजीकृत करें' : 'Register Flat'}
                 </Link>{' '}
                 ·{' '}
-                <Link to="/register-society" className="text-[#FF9F43] font-bold hover:underline">
-                  Onboard a Society
+                <Link to="/register-society" className="text-[#EA580C] dark:text-[#FF9F43] font-bold hover:underline">
+                  {lang === 'hi' ? 'सोसाइटी जोड़ें' : 'Onboard a Society'}
                 </Link>
               </p>
             )}
@@ -524,7 +608,9 @@ export function LoginPage() {
                   placeholder="Registered email or mobile"
                   className="pm-input w-full px-3.5 py-2.5 rounded-xl text-sm"
                 />
-                {forgotMsg && <p className="text-xs text-amber-300">{forgotMsg}</p>}
+                {forgotMsg && (
+                  <p className="text-xs text-amber-700 dark:text-amber-300">{forgotMsg}</p>
+                )}
                 <button
                   type="submit"
                   className="w-full py-2.5 rounded-xl bg-[#FF6B00] text-white font-bold text-sm"
@@ -551,7 +637,9 @@ export function LoginPage() {
                   placeholder="New password (min 8 chars)"
                   className="pm-input w-full px-3.5 py-2.5 rounded-xl text-sm"
                 />
-                {forgotMsg && <p className="text-xs text-emerald-300">{forgotMsg}</p>}
+                {forgotMsg && (
+                  <p className="text-xs text-emerald-700 dark:text-emerald-300">{forgotMsg}</p>
+                )}
                 <button
                   type="submit"
                   className="w-full py-2.5 rounded-xl bg-[#FF6B00] text-white font-bold text-sm"

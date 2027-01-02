@@ -129,8 +129,8 @@ export function RegisterPage({ mode }: { mode: 'resident' | 'society' }) {
             <div
               className={`p-4 rounded-xl border text-sm font-semibold flex items-start gap-2.5 ${
                 statusMsg.ok
-                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                  : 'bg-red-500/15 border-red-500/40 text-red-300'
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-red-500/15 border-red-500/40 text-red-700 dark:text-red-300'
               }`}
             >
               <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />

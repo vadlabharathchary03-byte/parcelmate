@@ -25,27 +25,27 @@ const ROLE_THEME: Record<
   { accentBadge: string; activeNav: string; roleTitle: string }
 > = {
   resident: {
-    accentBadge: 'bg-[#FF6B00]/15 text-[#FF9F43] border-[#FF6B00]/30',
+    accentBadge: 'bg-[#FF6B00]/15 text-[#EA580C] dark:text-[#FF9F43] border-[#FF6B00]/30',
     activeNav: 'bg-[#FF6B00] text-white shadow-orange-sm',
     roleTitle: 'Resident App',
   },
   security: {
-    accentBadge: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+    accentBadge: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30',
     activeNav: 'bg-amber-500 text-black font-bold',
     roleTitle: 'Security Gate Desk',
   },
   delivery: {
-    accentBadge: 'bg-teal-500/15 text-teal-400 border-teal-500/30',
+    accentBadge: 'bg-teal-500/15 text-teal-700 dark:text-teal-400 border-teal-500/30',
     activeNav: 'bg-gradient-to-r from-[#FF6B00] to-teal-500 text-white',
     roleTitle: 'Delivery Workspace',
   },
   society_admin: {
-    accentBadge: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+    accentBadge: 'bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30',
     activeNav: 'bg-blue-600 text-white',
     roleTitle: 'Society Admin SaaS',
   },
   super_admin: {
-    accentBadge: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
+    accentBadge: 'bg-purple-500/15 text-purple-700 dark:text-purple-400 border-purple-500/30',
     activeNav: 'bg-purple-600 text-white',
     roleTitle: 'Platform Command Center',
   },
@@ -112,7 +112,7 @@ export function DashboardShell({
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="hidden lg:flex p-1.5 rounded-lg hover:bg-white/10 pm-text-muted"
+            className="hidden lg:flex p-1.5 rounded-lg hover:bg-[var(--pm-bg-elevated)] pm-text-muted"
             aria-label="Collapse sidebar"
           >
             {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -120,19 +120,19 @@ export function DashboardShell({
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden p-1.5 rounded-lg hover:bg-white/10"
+            className="lg:hidden p-1.5 rounded-lg hover:bg-[var(--pm-bg-elevated)]"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {!collapsed && (
-          <div className="px-4 py-3 border-b border-[var(--pm-border)] space-y-1.5">
+          <div className="px-4 py-2.5 border-b border-[var(--pm-border)] space-y-1">
             <span className={`inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${roleCfg.accentBadge}`}>
               {roleCfg.roleTitle}
             </span>
             {user?.isDemo && (
-              <span className="ml-1.5 inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-[#FF6B00]/20 text-[#FF9F43]">
+              <span className="ml-1.5 inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-[#FF6B00]/15 text-[#EA580C] dark:text-[#FF9F43]">
                 {t('demoBadge')}
               </span>
             )}
@@ -140,7 +140,7 @@ export function DashboardShell({
           </div>
         )}
 
-        <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+        <nav className="flex-1 overflow-y-auto px-3 py-2 space-y-0.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -153,18 +153,18 @@ export function DashboardShell({
                   setMobileOpen(false);
                 }}
                 title={collapsed ? item.label : undefined}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-[13px] font-medium transition-all ${
                   active
                     ? roleCfg.activeNav
                     : 'pm-text-muted hover:bg-[var(--pm-bg-elevated)] hover:text-[var(--pm-text-primary)]'
                 }`}
               >
-                <Icon className="w-4.5 h-4.5 shrink-0" />
+                <Icon className="w-4 h-4 shrink-0" />
                 {!collapsed && <span className="flex-1 text-left truncate">{item.label}</span>}
                 {!collapsed && item.badge !== undefined && item.badge > 0 && (
                   <span
                     className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                      active ? 'bg-black/25 text-white' : 'bg-[#FF6B00]/20 text-[#FF9F43]'
+                      active ? 'bg-black/20 text-white' : 'bg-[#FF6B00]/15 text-[#EA580C] dark:text-[#FF9F43]'
                     }`}
                   >
                     {item.badge}
@@ -178,7 +178,7 @@ export function DashboardShell({
         <div className="p-3 border-t border-[var(--pm-border)] space-y-2">
           {!collapsed && user && (
             <div className="px-2.5 py-2 rounded-xl bg-[var(--pm-bg-elevated)] flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full bg-[#FF6B00]/20 text-[#FF9F43] font-bold text-xs flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-full bg-[#FF6B00]/20 text-[#EA580C] dark:text-[#FF9F43] font-bold text-xs flex items-center justify-center shrink-0">
                 {user.fullName
                   .split(' ')
                   .map((p) => p[0])
@@ -196,7 +196,7 @@ export function DashboardShell({
           <button
             type="button"
             onClick={() => void handleLogout()}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-red-400 hover:bg-red-500/10 transition-colors"
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors"
           >
             <LogOut className="w-4 h-4 shrink-0" />
             {!collapsed && <span>{t('logout')}</span>}

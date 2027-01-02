@@ -151,7 +151,7 @@ export function LandingPage() {
       <section className="relative overflow-hidden border-b border-[var(--pm-border)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FF6B00]/12 border border-[#FF6B00]/30 text-[#FF9F43] text-xs font-bold">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FF6B00]/12 border border-[#FF6B00]/30 text-[#EA580C] dark:text-[#FF9F43] text-xs font-bold">
               <Sparkles className="w-3.5 h-3.5" />
               {t('tagline')}
             </div>
@@ -182,7 +182,7 @@ export function LandingPage() {
               <button
                 type="button"
                 onClick={() => navigate('/register-society')}
-                className="px-5 py-3.5 rounded-xl text-sm font-semibold text-[#FF9F43] hover:bg-[#FF6B00]/10 transition-all"
+                className="px-5 py-3.5 rounded-xl text-sm font-semibold text-[#EA580C] dark:text-[#FF9F43] hover:bg-[#FF6B00]/10 transition-all"
               >
                 {t('registerSociety')} →
               </button>
@@ -198,50 +198,53 @@ export function LandingPage() {
                 <p className="text-xs pm-text-muted">Gate Parcel Logging</p>
               </div>
               <div>
-                <p className="text-2xl font-extrabold text-emerald-400">5 Roles</p>
+                <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">5 Roles</p>
                 <p className="text-xs pm-text-muted">Real-Time Synced</p>
               </div>
             </div>
           </div>
 
-          {/* Hero Visual + Floating Interface Elements */}
+          {/* Hero Visual + Non-Obstructing Floating Status Cards */}
           <div className="lg:col-span-6 relative">
             <div className="rounded-3xl overflow-hidden border border-[var(--pm-border)] shadow-card bg-[#141414] relative">
               <img
                 src="/assets/hero-parcelmate.jpg"
                 alt="Delivery partner handing parcel to resident in modern gated community"
-                className="w-full aspect-[16/10] object-cover"
+                className="w-full aspect-[16/10] object-cover object-[center_20%]"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/15" />
 
-              {/* Floating Status Chips */}
-              <div className="absolute top-4 left-4 bg-black/80 backdrop-blur-md border border-white/15 rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 shadow-xl">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
+              {/* Top corners compact pills (stay clear of subjects' faces) */}
+              <div className="absolute top-3.5 left-3.5 bg-black/80 backdrop-blur-md border border-white/15 rounded-xl px-3 py-2 flex items-center gap-2 shadow-xl">
+                <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
                 <div>
-                  <p className="text-xs font-bold text-white">{t('chipReceived')}</p>
-                  <p className="text-[10px] text-white/70">PM-10025 · Rack B-02</p>
+                  <p className="text-[11px] font-bold text-white leading-none">{t('chipReceived')}</p>
+                  <p className="text-[10px] text-white/75 mt-0.5">PM-10025 · Rack B-02</p>
                 </div>
               </div>
 
-              <div className="absolute top-4 right-4 bg-black/80 backdrop-blur-md border border-[#FF6B00]/40 rounded-2xl px-3.5 py-2.5 flex items-center gap-2 shadow-xl">
-                <Clock className="w-4 h-4 text-[#FF9F43]" />
+              <div className="absolute top-3.5 right-3.5 bg-black/80 backdrop-blur-md border border-[#FF6B00]/45 rounded-xl px-3 py-2 flex items-center gap-2 shadow-xl">
+                <Clock className="w-3.5 h-3.5 text-[#FF9F43]" />
                 <div>
-                  <p className="text-xs font-bold text-white">{t('chipScheduled')}</p>
-                  <p className="text-[10px] text-white/70">06:30 PM – 08:30 PM</p>
+                  <p className="text-[11px] font-bold text-white leading-none">{t('chipScheduled')}</p>
+                  <p className="text-[10px] text-white/75 mt-0.5">06:30 PM – 08:30 PM</p>
                 </div>
               </div>
 
-              <div className="absolute bottom-4 left-4 bg-black/80 backdrop-blur-md border border-emerald-500/40 rounded-2xl px-3.5 py-2.5 flex items-center gap-2 shadow-xl">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                <div>
-                  <p className="text-xs font-bold text-white">{t('chipOtpVerified')}</p>
-                  <p className="text-[10px] text-white/70">Flat A-304 · Single-Use</p>
+              {/* Bottom bar pills */}
+              <div className="absolute bottom-3.5 inset-x-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="bg-black/80 backdrop-blur-md border border-emerald-500/45 rounded-xl px-3 py-2 flex items-center gap-2 shadow-xl">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  <div>
+                    <p className="text-[11px] font-bold text-white leading-none">{t('chipOtpVerified')}</p>
+                    <p className="text-[10px] text-white/75 mt-0.5">Flat A-304 · Single-Use</p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="absolute bottom-4 right-4 bg-[#FF6B00] rounded-2xl px-4 py-2.5 flex items-center gap-2 shadow-xl text-white">
-                <PackageCheck className="w-4 h-4" />
-                <span className="text-xs font-extrabold">{t('chipDelivered')}</span>
+                <div className="bg-[#FF6B00] rounded-xl px-3.5 py-2 flex items-center gap-2 shadow-xl text-white">
+                  <PackageCheck className="w-3.5 h-3.5" />
+                  <span className="text-[11px] font-extrabold">{t('chipDelivered')}</span>
+                </div>
               </div>
             </div>
           </div>

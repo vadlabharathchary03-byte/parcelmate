@@ -83,19 +83,19 @@ export function ThemeToggle() {
 
 export function StatusBadge({ status }: { status: ParcelStatus }) {
   const { tStatus } = useI18n();
-  let cls = 'bg-slate-500/15 text-slate-300 border-slate-500/30';
+  let cls = 'bg-slate-500/15 text-slate-700 dark:text-slate-300 border-slate-500/30';
   if (status === 'Delivered' || status === 'Self Collected') {
-    cls = 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+    cls = 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30';
   } else if (status === 'Out for Delivery' || status === 'Collected by Delivery Staff') {
-    cls = 'bg-teal-500/15 text-teal-400 border-teal-500/30';
+    cls = 'bg-teal-500/15 text-teal-700 dark:text-teal-400 border-teal-500/30';
   } else if (status === 'Delivery Scheduled' || status === 'Assigned to Staff' || status === 'Self Pickup Selected') {
-    cls = 'bg-orange-500/15 text-[#FF9F43] border-orange-500/30';
+    cls = 'bg-orange-500/15 text-orange-700 dark:text-[#FF9F43] border-orange-500/30';
   } else if (status === 'Awaiting Resident Action' || status === 'Received at Gate' || status === 'Registered') {
-    cls = 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+    cls = 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30';
   } else if (status === 'Unclaimed' || status === 'Damaged' || status === 'Delivery Failed') {
-    cls = 'bg-red-500/15 text-red-400 border-red-500/30';
+    cls = 'bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/30';
   } else if (status === 'Rescheduling Required' || status === 'Under Review') {
-    cls = 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30';
+    cls = 'bg-yellow-500/15 text-yellow-700 dark:text-yellow-400 border-yellow-500/30';
   }
 
   return (
@@ -107,10 +107,10 @@ export function StatusBadge({ status }: { status: ParcelStatus }) {
 
 export function AlertBadge({ level, hours }: { level: AlertLevel; hours: number }) {
   const map: Record<AlertLevel, { label: string; cls: string }> = {
-    green: { label: `${hours}h · Normal`, cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
-    yellow: { label: `${hours}h · Reminder Due`, cls: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30' },
-    orange: { label: `${hours}h · Deadline Near`, cls: 'bg-orange-500/15 text-orange-400 border-orange-500/30' },
-    red: { label: `${hours}h · Overdue`, cls: 'bg-red-500/15 text-red-400 border-red-500/30' },
+    green: { label: `${hours}h · Normal`, cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30' },
+    yellow: { label: `${hours}h · Reminder Due`, cls: 'bg-yellow-500/15 text-yellow-700 dark:text-yellow-400 border-yellow-500/30' },
+    orange: { label: `${hours}h · Deadline Near`, cls: 'bg-orange-500/15 text-orange-700 dark:text-orange-400 border-orange-500/30' },
+    red: { label: `${hours}h · Overdue`, cls: 'bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/30' },
   };
   const cfg = map[level];
   return (
@@ -123,9 +123,9 @@ export function AlertBadge({ level, hours }: { level: AlertLevel; hours: number 
 export function SkeletonCard() {
   return (
     <div className="pm-card p-5 animate-pulse space-y-3">
-      <div className="h-40 rounded-xl bg-white/5" />
-      <div className="h-4 w-2/3 rounded bg-white/10" />
-      <div className="h-3 w-1/2 rounded bg-white/5" />
+      <div className="h-40 rounded-xl bg-black/5 dark:bg-white/5" />
+      <div className="h-4 w-2/3 rounded bg-black/10 dark:bg-white/10" />
+      <div className="h-3 w-1/2 rounded bg-black/5 dark:bg-white/5" />
     </div>
   );
 }
@@ -158,7 +158,7 @@ export function ConfirmModal({
             </div>
             <h3 className="text-lg font-bold">{title}</h3>
           </div>
-          <button type="button" onClick={onClose} className="pm-text-muted hover:text-white">
+          <button type="button" onClick={onClose} className="pm-text-muted hover:text-[var(--pm-text-primary)]">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -167,7 +167,7 @@ export function ConfirmModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-sm font-semibold border border-[var(--pm-border)] hover:bg-white/5"
+            className="px-4 py-2 rounded-xl text-sm font-semibold border border-[var(--pm-border)] hover:bg-[var(--pm-bg-elevated)]"
           >
             Cancel
           </button>
